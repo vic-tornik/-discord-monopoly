@@ -1,0 +1,54 @@
+generator client {
+  provider = "prisma-client-js"
+}
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+enum GameMode { BOARD CARD }
+enum CardRuleset { CLASSIC ADVANCED }
+enum GameStatus { LOBBY ACTIVE PAUSED COMPLETED CANCELLED }
+model User {
+  discordId String @id
+  username String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  games GamePlayer[]
+}
+model Game {
+  id String @id @default(cuid())
+  guildId String
+  channelId String
+  messageId String?
+  hostDiscordId String
+  mode GameMode
+  cardRuleset CardRuleset?
+  status GameStatus @default(LOBBY)
+  maxPlayers Int @default(8)
+  minPlayers Int @default(2)
+  settings Json?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  startedAt DateTime?
+  endedAt DateTime?
+  players GamePlayer[]
+  @@index([guildId, status])
+  @@index([channelId, status])
+}
+model GamePlayer {
+  id String @id @default(cuid())
+  gameId String
+  discordId String
+  seat Int
+  balance Int @default(1500)
+  position Int @default(0)
+  isHost Boolean @default(false)
+  isReady Boolean @default(false)
+  isBankrupt Boolean @default(false)
+  joinedAt DateTime @default(now())
+  game Game @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [discordId], references: [discordId], onDelete: Cascade)
+  @@unique([gameId, discordId])
+  @@unique([gameId, seat])
+  @@index([discordId])
+}
