@@ -1,0 +1,28 @@
+services:
+  database:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: monopoly
+      POSTGRES_PASSWORD: change-me
+      POSTGRES_DB: discord_monopoly
+    volumes:
+      - monopoly_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U monopoly -d discord_monopoly"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  bot:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    depends_on:
+      database:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://monopoly:change-me@database:5432/discord_monopoly?schema=public
+
+volumes:
+  monopoly_pgdata:
