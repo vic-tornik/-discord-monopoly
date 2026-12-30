@@ -1,4 +1,5 @@
 import { GameMode, GameStatus, CardRuleset } from "@prisma/client";
+import { createBoardState } from "../board/engine.js";
 import { prisma } from "../database/client.js";
 export interface CreateLobbyInput {
   guildId: string; channelId: string; hostDiscordId: string; hostUsername: string;
@@ -66,7 +67,13 @@ export class GameSessionService {
       if (game.hostDiscordId !== discordId) throw new Error("Only the host can start this game.");
       if (game.players.length < game.minPlayers) throw new Error("At least two players are required.");
       return tx.game.update({
-        where: { id: gameId }, data: { status: GameStatus.ACTIVE, startedAt: new Date() },
+        where: { id: gameId }, data: {
+          status: GameStatus.ACTIVE,
+          startedAt: new Date(),
+          ...(game.mode === GameMode.BOARD
+            ? { settings: { boardState: createBoardState(game.players.map(player => player.discordId)) } }
+            : {})
+        },
         include: { players: { include: { user: true }, orderBy: { seat: "asc" } } }
       });
     });
